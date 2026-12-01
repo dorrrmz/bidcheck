@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' data:; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+  <title>人民币报价核对 · Bidcheck</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f6f7f5; color: #212b29; font: 1rem/1.6 "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    main { width: min(100% - 2rem, 46rem); margin: clamp(2rem, 7vh, 5rem) auto; }
+    h1 { margin: 0; font-size: clamp(1.75rem, 5vw, 2.4rem); line-height: 1.25; }
+    p { margin: .65rem 0; }
+    .note, dt { color: #52615a; }
+    form, .result { margin-top: 1.4rem; padding: clamp(1rem, 4vw, 1.65rem); background: white; border: 1px solid #cdd6d0; border-radius: .65rem; }
+    .examples { display: flex; flex-wrap: wrap; gap: .45rem .6rem; align-items: center; margin-bottom: 1.15rem; }
+    .examples span { font-weight: 600; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .example { padding: .3rem .7rem; color: #24443a; border: 1px solid #bdcdc3; border-radius: .35rem; background: #f3f7f3; }
+    .fields, dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    label { display: grid; gap: .35rem; font-weight: 600; }
+    input { width: 100%; padding: .65rem .7rem; color: inherit; background: white; border: 1px solid #84988d; border-radius: .35rem; }
+    :focus-visible { outline: 3px solid #2b7762; outline-offset: 2px; }
+    .submit { margin-top: 1rem; padding: .55rem 1.15rem; color: white; background: #225746; border: 1px solid #225746; border-radius: .35rem; font-weight: 600; }
+    .result h2 { margin: 0; font-size: 1.3rem; }
+    .result[data-status="一致"] h2 { color: #175e44; }
+    .result[data-status="不一致"] h2 { color: #9e372a; }
+    .result[data-status="需要复核"] h2 { color: #795210; }
+    dl { margin: 1rem 0; padding: .8rem 0; border-block: 1px solid #dde3df; }
+    dd { margin: .15rem 0 0; font-size: 1.2rem; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    #reason { margin-bottom: 0; white-space: pre-line; }
+    @media (max-width: 34rem) { .fields { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>人民币报价核对</h1>
+    <p class="note">可输入元、万元或中文财务大写。以下范例使用虚构金额，核对在本机完成。</p>
+    <form id="quote-form">
+      <div class="examples">
+        <span>试用范例</span>
+        <button class="example" type="button" data-index="0">万元与大写</button>
+        <button class="example" type="button" data-index="1">相差一分</button>
+        <button class="example" type="button" data-index="2">金额有范围</button>
+      </div>
+      <div class="fields">
+        <label for="original">原文金额<input id="original" name="original" type="text" autocomplete="off" value="1.25万元"></label>
+        <label for="entered">录入金额<input id="entered" name="entered" type="text" autocomplete="off" value="壹万贰仟伍佰元整"></label>
+      </div>
+      <button class="submit" type="submit">核对金额</button>
+    </form>
+    <section id="result" class="result" aria-live="polite" aria-atomic="true" hidden>
+      <h2 id="status"></h2>
+      <dl>
+        <div><dt>原文金额（分）</dt><dd id="original-fen"></dd></div>
+        <div><dt>录入金额（分）</dt><dd id="entered-fen"></dd></div>
+      </dl>
+      <p id="reason"></p>
+    </section>
+    <noscript><p>请启用 JavaScript 以运行本地核对。</p></noscript>
+  </main>
+  <script type="module">
+    import { checkQuote } from "__BIDCHECK_CORE_MODULE__";
+
+    const form = document.getElementById("quote-form");
+    const original = document.getElementById("original");
+    const entered = document.getElementById("entered");
+    const result = document.getElementById("result");
+    const examples = [
+      [original.defaultValue, entered.defaultValue],
+      ["1,200.01元", "1,200.00元"],
+      ["不超过3万元", "30,000元"],
+    ];
+
+    function compare() {
+      const comparison = JSON.parse(checkQuote(original.value, entered.value));
+      document.getElementById("status").textContent = comparison.status;
+      document.getElementById("original-fen").textContent = comparison.original.fen ?? "待确认";
+      document.getElementById("entered-fen").textContent = comparison.entered.fen ?? "待确认";
+      const reasons = [];
+      if (comparison.original.reason) reasons.push("原文金额：" + comparison.original.reason);
+      if (comparison.entered.reason) reasons.push("录入金额：" + comparison.entered.reason);
+      document.getElementById("reason").textContent = reasons.length
+        ? reasons.join("\n")
+        : comparison.status === "一致" ? "两项折算到分后相等。" : "两项折算到分后不同。";
+      result.dataset.status = comparison.status;
+      result.hidden = false;
+    }
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      compare();
+    });
+    form.addEventListener("input", () => { result.hidden = true; });
+    for (const button of form.querySelectorAll(".example")) {
+      button.addEventListener("click", () => {
+        [original.value, entered.value] = examples[Number(button.dataset.index)];
+        compare();
+      });
+    }
+    compare();
+  </script>
+</body>
+</html>
