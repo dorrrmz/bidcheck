@@ -1,0 +1,30 @@
+name: 固定 CSV 报价表适配询价
+description: 用虚构样例说明现有列名和期望输出，确认固定模板的适配范围。
+title: "[适配询价] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        单个固定 CSV 模板参考价为人民币 680 元。交付包含本地转换脚本、带来源行号的异常清单和运行说明，报价与工期在双方确认后生效。
+
+        这里是公开工单。请自己编三行样例，并使用虚构名称和数值。请勿上传真实报价表、客户信息或支付资料。
+  - type: textarea
+    id: sample
+    attributes:
+      label: 列名和虚构样例
+      description: 用三行示例覆盖金额一致、单位录错和需要人工核对的情况。
+      placeholder: |
+        行项目,原文金额,录入金额
+        示例甲,1万元,壹万元整
+        示例乙,12.08万元,12.08元
+        示例丙,约12万元,120000元
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 期望怎样查看结果
+      placeholder: 例如，输出 CSV，只列出不一致和待复核的行，保留行项目名称和原表行号。
+    validations:
+      required: true
